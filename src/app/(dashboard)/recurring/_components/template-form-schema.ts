@@ -299,3 +299,46 @@ export function scheduleToFormDefaults(
       };
   }
 }
+
+export function getTemplateFormDefaults(
+  template: {
+    name: string;
+    items: Array<{
+      paidBy: string;
+      tagIds: string[];
+      amount: number;
+      where: string;
+      notes?: string;
+      splitType: "split" | "full";
+      settlementType: "immediate" | "deferred";
+    }>;
+    autoApplyEnabled: boolean;
+    schedule: RecurringSchedule | null;
+  },
+  options?: {
+    mode?: "create" | "edit" | "clone";
+    paidBy?: string;
+    defaultAutoApplyEnabled?: boolean;
+  }
+): FormValues {
+  const isClone = options?.mode === "clone";
+  const defaultName = isClone ? `Copy of ${template.name}` : template.name;
+  const autoApplyEnabled = isClone
+    ? false
+    : options?.defaultAutoApplyEnabled ?? template.autoApplyEnabled;
+
+  return {
+    name: defaultName,
+    items: template.items.map((item) => ({
+      paidBy: item.paidBy,
+      tagIds: item.tagIds,
+      amount: (item.amount / 100).toFixed(2),
+      where: item.where,
+      notes: item.notes ?? "",
+      splitType: item.splitType,
+      settlementType: item.settlementType,
+    })),
+    autoApplyEnabled,
+    ...scheduleToFormDefaults(template.schedule),
+  };
+}

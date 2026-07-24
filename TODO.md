@@ -35,9 +35,8 @@
 
 ## Recurring Templates
 
-- [ ] Auto-apply option — schedule a template to apply automatically on a given day each month
+- [x] Auto-apply option — schedule a template to apply automatically on a given day each month
 - [x] Template usage history — show when a template was last applied and how many times total
-- [ ] Clone template — duplicate an existing template as a starting point for a new one
 
 ## Documentation
 

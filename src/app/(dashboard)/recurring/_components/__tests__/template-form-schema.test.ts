@@ -2,6 +2,7 @@ import {
   buildSchedulePayload,
   scheduleToFormDefaults,
   formSchema,
+  getTemplateFormDefaults,
   type ScheduleFormFields,
 } from "../template-form-schema";
 import type { RecurringSchedule } from "@/lib/models/recurring-template";
@@ -91,6 +92,44 @@ describe("scheduleToFormDefaults", () => {
       everyAnchorDate: "",
       weekendAdjustment: false,
     });
+  });
+});
+
+describe("getTemplateFormDefaults", () => {
+  it("prefills clone values from an existing template", () => {
+    const defaults = getTemplateFormDefaults({
+      name: "Monthly Bills",
+      items: [
+        {
+          paidBy: "partner-a",
+          tagIds: ["tag-1"],
+          amount: 1250,
+          where: "Publix",
+          notes: "Groceries",
+          splitType: "split",
+          settlementType: "deferred",
+        },
+      ],
+      autoApplyEnabled: true,
+      schedule: { type: "day_of_month", day: 15, weekendAdjustment: "none" },
+    }, {
+      mode: "clone",
+      paidBy: "partner-a",
+      defaultAutoApplyEnabled: false,
+    });
+
+    expect(defaults.name).toBe("Copy of Monthly Bills");
+    expect(defaults.items[0]).toMatchObject({
+      paidBy: "partner-a",
+      amount: "12.50",
+      where: "Publix",
+      notes: "Groceries",
+      splitType: "split",
+      settlementType: "deferred",
+    });
+    expect(defaults.autoApplyEnabled).toBe(false);
+    expect(defaults.scheduleType).toBe("day_of_month");
+    expect(defaults.scheduleDay).toBe("15");
   });
 });
 
