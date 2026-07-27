@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -29,6 +29,7 @@ import { ScheduleConfigFields } from "./schedule-config-fields";
 import {
   buildSchedulePayload,
   formSchema,
+  getTemplateFormDefaults,
   scheduleToFormDefaults,
   type FormValues,
 } from "./template-form-schema";
@@ -37,7 +38,10 @@ interface TemplateFormDialogProps {
   tags: SerializedTag[];
   paidBy: string;
   template?: SerializedRecurringTemplate;
-  trigger: React.ReactElement;
+  trigger?: React.ReactElement;
+  mode?: "create" | "edit" | "clone";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function TemplateFormDialog({
@@ -45,27 +49,46 @@ export function TemplateFormDialog({
   paidBy,
   template,
   trigger,
+  mode = "create",
+  open: controlledOpen,
+  onOpenChange,
 }: TemplateFormDialogProps) {
-  const isEdit = !!template;
+  const isEdit = mode === "edit";
+  const isClone = mode === "clone";
   const { personMap } = usePersons();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [tags, setTags] = useState(initialTags);
+  const open = controlledOpen ?? uncontrolledOpen;
 
-  const defaultAutoApplyEnabled = template?.autoApplyEnabled ?? false;
-  const defaultScheduleFields = scheduleToFormDefaults(template?.schedule);
+  const defaultValues = useMemo(() => {
+    if (template) {
+      return getTemplateFormDefaults(
+        {
+          name: template.name,
+          items: template.items.map((item) => ({
+            paidBy: item.paidBy,
+            tagIds: item.tagIds,
+            amount: item.amount,
+            where: item.where,
+            notes: item.notes,
+            splitType: item.splitType,
+            settlementType: item.settlementType,
+          })),
+          autoApplyEnabled: template.autoApplyEnabled,
+          schedule: template.schedule,
+        },
+        {
+          mode,
+          defaultAutoApplyEnabled: template.autoApplyEnabled,
+        }
+      );
+    }
 
-  const defaultItems: FormValues["items"] = template
-    ? template.items.map((i) => ({
-        paidBy: i.paidBy,
-        tagIds: i.tagIds,
-        amount: (i.amount / 100).toFixed(2),
-        where: i.where,
-        notes: i.notes ?? "",
-        splitType: i.splitType,
-        settlementType: i.settlementType,
-      }))
-    : [
+    return {
+      name: "",
+      items: [
         {
           paidBy,
           tagIds: [],
@@ -75,7 +98,11 @@ export function TemplateFormDialog({
           splitType: "split" as const,
           settlementType: "deferred" as const,
         },
-      ];
+      ],
+      autoApplyEnabled: false,
+      ...scheduleToFormDefaults(null),
+    };
+  }, [paidBy, template, mode]);
 
   const {
     register,
@@ -85,12 +112,7 @@ export function TemplateFormDialog({
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: template?.name ?? "",
-      items: defaultItems,
-      autoApplyEnabled: defaultAutoApplyEnabled,
-      ...defaultScheduleFields,
-    },
+    defaultValues,
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -98,16 +120,28 @@ export function TemplateFormDialog({
     name: "items",
   });
 
+  useEffect(() => {
+    if (!open || !isClone) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      nameInputRef.current?.focus();
+      nameInputRef.current?.select();
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [open, isClone]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    reset(defaultValues);
+  }, [open, reset, defaultValues]);
+
   function handleOpenChange(next: boolean) {
-    if (next) {
-      reset({
-        name: template?.name ?? "",
-        items: defaultItems,
-        autoApplyEnabled: defaultAutoApplyEnabled,
-        ...defaultScheduleFields,
-      });
+    if (!controlledOpen) {
+      setUncontrolledOpen(next);
     }
-    setOpen(next);
+    onOpenChange?.(next);
   }
 
   async function onSubmit(values: FormValues) {
@@ -128,6 +162,11 @@ export function TemplateFormDialog({
 
     const url = isEdit ? `/api/recurring/${template!._id}` : "/api/recurring";
     const method = isEdit ? "PUT" : "POST";
+    const successMessage = isEdit
+      ? "Template updated"
+      : isClone
+        ? "Template cloned"
+        : "Template created";
 
     const res = await fetch(url, {
       method,
@@ -143,23 +182,28 @@ export function TemplateFormDialog({
       return;
     }
 
-    toast.success(isEdit ? "Template updated" : "Template created");
-    setOpen(false);
+    toast.success(successMessage);
+    if (!controlledOpen) {
+      setUncontrolledOpen(false);
+    }
+    onOpenChange?.(false);
     router.refresh();
   }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={trigger} />
+      {trigger ? <DialogTrigger render={trigger} /> : null}
       <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEdit ? "Edit Template" : "New Template"}
+            {isEdit ? "Edit Template" : isClone ? "Clone Template" : "New Template"}
           </DialogTitle>
           <DialogDescription>
             {isEdit
               ? "Update the template name and items."
-              : "Create a group of recurring expenses."}
+              : isClone
+                ? "Create a new template from this one."
+                : "Create a group of recurring expenses."}
           </DialogDescription>
         </DialogHeader>
 
@@ -167,12 +211,21 @@ export function TemplateFormDialog({
           {/* Template name */}
           <div className="space-y-1.5">
             <Label htmlFor="template-name">Template Name</Label>
-            <Input
-              id="template-name"
-              placeholder="e.g. Monthly Bills"
-              {...register("name")}
-              className={cn(errors.name && "border-destructive")}
-            />
+            {(() => {
+              const { ref: nameRef, ...nameFieldProps } = register("name");
+              return (
+                <Input
+                  id="template-name"
+                  ref={(element) => {
+                    nameInputRef.current = element;
+                    nameRef(element);
+                  }}
+                  placeholder="e.g. Monthly Bills"
+                  {...nameFieldProps}
+                  className={cn(errors.name && "border-destructive")}
+                />
+              );
+            })()}
             {errors.name && (
               <p className="text-xs text-destructive">{errors.name.message}</p>
             )}
@@ -364,7 +417,7 @@ export function TemplateFormDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => handleOpenChange(false)}
               disabled={isSubmitting}
             >
               Cancel
