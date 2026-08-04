@@ -1,5 +1,12 @@
 import type { SkipReason } from "@/lib/recurring-apply-core";
 
+/** A skipped item's detail as shown in the popover: what it was and why it's worth noting. */
+export interface SkippedItemDetail {
+  where: string;
+  amount: number;
+  notes: string;
+}
+
 /**
  * The apply-run summary shown in an activity entry's popover, parsed from the
  * consolidated metadata written by `applyTemplateCore`. Pure and defensive: older
@@ -12,16 +19,33 @@ export interface ApplySummary {
   date: string;
   /** Number of expenses the run created. */
   addedCount: number;
-  /** `where` labels of items skipped as duplicates of a manual entry. */
-  duplicates: string[];
-  /** `where` labels of items skipped because a tag was deleted. */
-  flagged: string[];
+  /** Items skipped as duplicates of a manual entry. */
+  duplicates: SkippedItemDetail[];
+  /** Items skipped because a tag was deleted. */
+  flagged: SkippedItemDetail[];
 }
 
 function isSkipEntry(
   value: unknown
-): value is { where?: unknown; reason?: SkipReason } {
+): value is {
+  where?: unknown;
+  amount?: unknown;
+  notes?: unknown;
+  reason?: SkipReason;
+} {
   return typeof value === "object" && value !== null && "reason" in value;
+}
+
+function toDetail(entry: {
+  where?: unknown;
+  amount?: unknown;
+  notes?: unknown;
+}): SkippedItemDetail {
+  return {
+    where: typeof entry.where === "string" ? entry.where : "",
+    amount: typeof entry.amount === "number" ? entry.amount : 0,
+    notes: typeof entry.notes === "string" ? entry.notes : "",
+  };
 }
 
 /** Build the popover summary from an apply activity's metadata. */
@@ -29,13 +53,13 @@ export function parseApplySummary(
   metadata: Record<string, unknown>
 ): ApplySummary {
   const rawSkipped = Array.isArray(metadata.skipped) ? metadata.skipped : [];
-  const duplicates: string[] = [];
-  const flagged: string[] = [];
+  const duplicates: SkippedItemDetail[] = [];
+  const flagged: SkippedItemDetail[] = [];
   for (const entry of rawSkipped) {
     if (!isSkipEntry(entry)) continue;
-    const where = typeof entry.where === "string" ? entry.where : "";
-    if (entry.reason === "deleted_tag") flagged.push(where);
-    else duplicates.push(where);
+    const detail = toDetail(entry);
+    if (entry.reason === "deleted_tag") flagged.push(detail);
+    else duplicates.push(detail);
   }
 
   return {

@@ -16,7 +16,7 @@ import { PersonBadge } from "@/components/person-badge";
 import { usePersons } from "@/components/persons-context";
 import { badgeProps } from "@/lib/person-utils";
 import { formatCurrency, formatMonthYear, formatShortDate } from "@/lib/utils";
-import { parseApplySummary } from "@/lib/activity-apply-summary";
+import { parseApplySummary, type SkippedItemDetail } from "@/lib/activity-apply-summary";
 import type { SerializedActivity } from "@/lib/models/activity";
 import type { SerializedExpense } from "@/lib/models/expense";
 import type { SerializedSettlement } from "@/lib/models/settlement";
@@ -384,11 +384,9 @@ function ApplyDetailContent({ activity }: { activity: SerializedActivity }) {
             <Copy className="h-3 w-3" />
             Skipped — already logged
           </p>
-          <ul className="space-y-0.5">
-            {duplicates.map((where, i) => (
-              <li key={i} className="text-sm text-foreground">
-                {where || "—"}
-              </li>
+          <ul className="space-y-1">
+            {duplicates.map((item, i) => (
+              <SkippedItemRow key={i} item={item} />
             ))}
           </ul>
         </div>
@@ -401,11 +399,9 @@ function ApplyDetailContent({ activity }: { activity: SerializedActivity }) {
             <AlertTriangle className="h-3 w-3" />
             Flagged — tag deleted
           </p>
-          <ul className="space-y-0.5">
-            {flagged.map((where, i) => (
-              <li key={i} className="text-sm text-foreground">
-                {where || "—"}
-              </li>
+          <ul className="space-y-1">
+            {flagged.map((item, i) => (
+              <SkippedItemRow key={i} item={item} />
             ))}
           </ul>
         </div>
@@ -421,6 +417,23 @@ function ApplyDetailContent({ activity }: { activity: SerializedActivity }) {
         </div>
       )}
     </>
+  );
+}
+
+/** One skipped/flagged item row: where + amount, with notes underneath when present. */
+function SkippedItemRow({ item }: { item: SkippedItemDetail }) {
+  return (
+    <li className="text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <span className="truncate text-foreground">{item.where || "—"}</span>
+        <span className="shrink-0 tabular-nums text-muted-foreground">
+          {formatCurrency(item.amount)}
+        </span>
+      </div>
+      {item.notes && (
+        <p className="truncate text-xs text-muted-foreground">{item.notes}</p>
+      )}
+    </li>
   );
 }
 

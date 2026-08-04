@@ -13,6 +13,7 @@ import {
   Send,
   CheckCheck,
   XCircle,
+  CircleHelp,
   type LucideIcon,
 } from "lucide-react";
 import type { ActivityAction } from "@/lib/models/activity";
@@ -80,4 +81,17 @@ export const ACTION_COLORS: Record<ActivityAction, { text: string; bg: string }>
   action_paid: { text: "text-blue-600 dark:text-blue-400", bg: "bg-blue-100 dark:bg-blue-900/40" },
   action_confirmed: { text: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-100 dark:bg-emerald-900/40" },
   action_cancelled: { text: "text-slate-500 dark:text-slate-400", bg: "bg-slate-100 dark:bg-slate-900/40" },
+};
+
+/**
+ * Fallback glyph for an activity `action` value outside the current
+ * `ActivityAction` enum — legacy data from a renamed/retired action type, or a
+ * hand-edited document. Renders as a neutral "unknown" marker instead of
+ * crashing the feed on an unrecognized key (ACTION_ICONS/ACTION_COLORS are only
+ * total over the *current* enum, not over whatever a document actually stores).
+ */
+export const UNKNOWN_ACTION_ICON: LucideIcon = CircleHelp;
+export const UNKNOWN_ACTION_COLOR = {
+  text: "text-muted-foreground",
+  bg: "bg-muted",
 };

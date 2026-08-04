@@ -241,7 +241,9 @@ describe("runScheduler", () => {
     const call = asMock(applyTemplateCore).mock.calls[0][0];
     expect(call.items).toHaveLength(1);
     expect(call.items[0].where).toBe("FPL");
-    expect(call.skipped).toEqual([{ where: "Water Co", reason: "deleted_tag" }]);
+    expect(call.skipped).toEqual([
+      { where: "Water Co", amount: 5000, notes: "Water", reason: "deleted_tag" },
+    ]);
     // The occurrence is still applied and marked done — a retry can't restore the tag.
     expect(result.occurrencesApplied).toBe(1);
     expect(RecurringApplyLog.updateOne).toHaveBeenCalledWith(
@@ -359,7 +361,9 @@ describe("runScheduler", () => {
     expect(call.items).toHaveLength(1);
     expect(call.items[0].where).toBe("Water Co");
     expect(call.amounts).toEqual([5000]);
-    expect(call.skipped).toEqual([{ where: "FPL", reason: "duplicate" }]);
+    expect(call.skipped).toEqual([
+      { where: "FPL", amount: 10000, notes: "Electric", reason: "duplicate" },
+    ]);
   });
 
   it("still writes an entry and marks the occurrence done when every item is skipped", async () => {
@@ -373,7 +377,9 @@ describe("runScheduler", () => {
 
     const call = asMock(applyTemplateCore).mock.calls[0][0];
     expect(call.items).toHaveLength(0);
-    expect(call.skipped).toEqual([{ where: "FPL", reason: "duplicate" }]);
+    expect(call.skipped).toEqual([
+      { where: "FPL", amount: 10000, notes: "Electric", reason: "duplicate" },
+    ]);
     // The occurrence is still claimed, completed, and counted as applied.
     expect(result.occurrencesApplied).toBe(1);
     expect(result.expensesCreated).toBe(0);

@@ -197,7 +197,12 @@ async function applyClaimedOccurrence(
     // occurrence is still marked done: a retry can't resurrect a deleted tag.
     const hasDeletedTag = itemTagIds.some((id) => !pathById.has(id));
     if (hasDeletedTag) {
-      skipped.push({ where: item.where, reason: "deleted_tag" });
+      skipped.push({
+        where: item.where,
+        amount: item.amount,
+        notes: item.notes,
+        reason: "deleted_tag",
+      });
       continue;
     }
 
@@ -208,7 +213,12 @@ async function applyClaimedOccurrence(
       existing
     );
     if (isDuplicate) {
-      skipped.push({ where: item.where, reason: "duplicate" });
+      skipped.push({
+        where: item.where,
+        amount: item.amount,
+        notes: item.notes,
+        reason: "duplicate",
+      });
     } else {
       applied.push(item);
       amounts.push(item.amount);
