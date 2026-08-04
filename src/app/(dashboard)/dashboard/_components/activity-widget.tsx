@@ -9,11 +9,13 @@ import { badgeProps } from "@/lib/person-utils";
 import {
   ACTION_COLORS,
   ACTION_ICONS,
+  UNKNOWN_ACTION_COLOR,
+  UNKNOWN_ACTION_ICON,
   activityGlyphLabel,
 } from "@/lib/activity-glyph";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatActivityDate } from "@/lib/utils";
-import type { SerializedActivity } from "@/lib/models/activity";
+import type { ActivityAction, SerializedActivity } from "@/lib/models/activity";
 
 function useIsTruncated(ref: React.RefObject<HTMLElement | null>) {
   const [isTruncated, setIsTruncated] = useState(false);
@@ -39,8 +41,8 @@ interface ActivityRowProps {
 function ActivityRow({ item, personMap }: ActivityRowProps) {
   const ref = useRef<HTMLParagraphElement>(null);
   const isTruncated = useIsTruncated(ref);
-  const Icon = ACTION_ICONS[item.action];
-  const { text } = ACTION_COLORS[item.action];
+  const Icon = ACTION_ICONS[item.action as ActivityAction] ?? UNKNOWN_ACTION_ICON;
+  const { text } = ACTION_COLORS[item.action as ActivityAction] ?? UNKNOWN_ACTION_COLOR;
   const glyphLabel = activityGlyphLabel(item.action);
   const { timeAgo, fullDate } = formatActivityDate(item.createdAt);
 

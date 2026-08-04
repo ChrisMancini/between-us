@@ -11,10 +11,12 @@ import { badgeProps } from "@/lib/person-utils";
 import {
   ACTION_COLORS,
   ACTION_ICONS,
+  UNKNOWN_ACTION_COLOR,
+  UNKNOWN_ACTION_ICON,
   activityGlyphLabel,
 } from "@/lib/activity-glyph";
 import { ACTIVITY_GROUPS, type ActivityGroupSlug } from "@/lib/activity-groups";
-import type { SerializedActivity } from "@/lib/models/activity";
+import type { ActivityAction, SerializedActivity } from "@/lib/models/activity";
 import type { SerializedPerson } from "@/types/person";
 import { ActivityFilters } from "./activity-filters";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
@@ -120,8 +122,8 @@ function ActivityItem({
   item: SerializedActivity;
   personMap: Map<string, SerializedPerson>;
 }) {
-  const Icon = ACTION_ICONS[item.action];
-  const { text, bg } = ACTION_COLORS[item.action];
+  const Icon = ACTION_ICONS[item.action as ActivityAction] ?? UNKNOWN_ACTION_ICON;
+  const { text, bg } = ACTION_COLORS[item.action as ActivityAction] ?? UNKNOWN_ACTION_COLOR;
   const glyphLabel = activityGlyphLabel(item.action);
   const { timeAgo, fullDate } = formatActivityDate(item.createdAt, true);
 
