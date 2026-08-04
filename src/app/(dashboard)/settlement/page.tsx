@@ -130,6 +130,7 @@ export default async function SettlementPage({ searchParams }: PageProps) {
           expenses={breakdown.deferredExpenses}
           title="Settled Monthly"
           description="These expenses are included in the settlement calculation."
+          isSettled={isClosed}
         />
       ) : (
         <div className="rounded-xl border border-dashed border-primary/20 bg-card py-12 text-center">
@@ -145,6 +146,7 @@ export default async function SettlementPage({ searchParams }: PageProps) {
           expenses={immediateExpenses}
           title="Settled Immediately"
           description="These expenses are paid directly and excluded from the monthly settlement."
+          isSettled
           muted
         />
       )}
