@@ -17,6 +17,8 @@ export type SkipReason = "duplicate" | "deleted_tag";
 /** An item auto-apply left out of a run, with the reason it was omitted. */
 export interface SkippedItemSummary {
   where: string;
+  amount: number;
+  notes?: string;
   reason: SkipReason;
 }
 

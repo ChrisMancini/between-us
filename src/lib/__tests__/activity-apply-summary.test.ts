@@ -26,14 +26,19 @@ describe("parseApplySummary", () => {
       templateName: "Monthly Bills",
       count: 1,
       skipped: [
-        { where: "FPL", reason: "duplicate" },
-        { where: "Spectrum", reason: "deleted_tag" },
-        { where: "Water", reason: "duplicate" },
+        { where: "FPL", amount: 10000, notes: "Electric", reason: "duplicate" },
+        { where: "Spectrum", amount: 8000, reason: "deleted_tag" },
+        { where: "Water", amount: 5000, notes: "", reason: "duplicate" },
       ],
       date: "2026-07-10",
     });
-    expect(summary.duplicates).toEqual(["FPL", "Water"]);
-    expect(summary.flagged).toEqual(["Spectrum"]);
+    expect(summary.duplicates).toEqual([
+      { where: "FPL", amount: 10000, notes: "Electric" },
+      { where: "Water", amount: 5000, notes: "" },
+    ]);
+    expect(summary.flagged).toEqual([
+      { where: "Spectrum", amount: 8000, notes: "" },
+    ]);
     expect(summary.addedCount).toBe(1);
   });
 
@@ -51,9 +56,9 @@ describe("parseApplySummary", () => {
     const summary = parseApplySummary({
       skipped: [null, "nope", { reason: "duplicate" }, { where: "FPL" }],
     });
-    // The bare {reason:"duplicate"} contributes an empty where; {where:"FPL"}
-    // has no reason and is ignored.
-    expect(summary.duplicates).toEqual([""]);
+    // The bare {reason:"duplicate"} contributes an empty where/amount/notes;
+    // {where:"FPL"} has no reason and is ignored.
+    expect(summary.duplicates).toEqual([{ where: "", amount: 0, notes: "" }]);
     expect(summary.flagged).toEqual([]);
   });
 });
