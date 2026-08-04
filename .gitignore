@@ -39,6 +39,9 @@ yarn-error.log*
 .claude/*
 !.claude/settings.json
 
+# vendored agent skill content (regenerated from skills-lock.json)
+.agents/
+
 # vercel
 .vercel
 
