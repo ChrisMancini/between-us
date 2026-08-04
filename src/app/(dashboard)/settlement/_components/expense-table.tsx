@@ -12,11 +12,13 @@ export function ExpenseTable({
   expenses,
   title,
   description,
+  isSettled,
   muted = false,
 }: {
   expenses: SettlementExpenseRow[];
   title: string;
   description: string;
+  isSettled: boolean;
   muted?: boolean;
 }) {
   const { personMap } = usePersons();
@@ -54,7 +56,7 @@ export function ExpenseTable({
             <ExpenseRow
               key={e._id}
               expense={e}
-              isSettled
+              isSettled={isSettled}
               bulkEditMode={false}
               isSelected={false}
               onToggleSelection={noop}
@@ -71,7 +73,7 @@ export function ExpenseTable({
           <ExpenseCard
             key={e._id}
             expense={e}
-            isSettled
+            isSettled={isSettled}
             bulkEditMode={false}
             isSelected={false}
             onToggleSelection={noop}

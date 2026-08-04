@@ -167,6 +167,10 @@ Default label vocabulary (five canonical roles, unchanged). See `docs/agents/tri
 
 Single-context layout — `CONTEXT.md` at root, ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 
+### Git workflow
+
+Branch prefix determines whether CI enforces a version bump. See `docs/agents/git-workflow.md`.
+
 ## Docker
 
 The app runs as a Docker container on a NAS alongside an existing MongoDB instance.
