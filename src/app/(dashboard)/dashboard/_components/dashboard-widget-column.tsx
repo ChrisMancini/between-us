@@ -116,7 +116,7 @@ export function DashboardWidgetColumn({
           />
         );
       case "settlement-status":
-        return <SettlementStatusCard {...settlementProps} />;
+        return <SettlementStatusCard {...settlementProps} currentUserKey={currentUserKey} />;
       case "activity":
         return <ActivityWidget activities={activities} />;
       case "shortcuts":

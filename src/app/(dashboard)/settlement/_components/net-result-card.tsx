@@ -2,6 +2,7 @@ import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import type { SerializedPerson } from "@/lib/models/person";
 import type { RunningBalance } from "@/lib/settlement-calc";
 import { formatCurrency } from "@/lib/utils";
+import { CopyAmountButton } from "@/components/copy-amount-button";
 import { SettlementNote } from "./settlement-note";
 
 export function NetResultCard({
@@ -18,6 +19,7 @@ export function NetResultCard({
   year,
   isClosed,
   runningBalance,
+  currentUserKey,
 }: {
   owedBy: string;
   amount: number;
@@ -32,8 +34,10 @@ export function NetResultCard({
   year: number;
   isClosed: boolean;
   runningBalance?: RunningBalance | null;
+  currentUserKey: string;
 }) {
   const isEven = owedBy === "even";
+  const isPayer = owedBy === currentUserKey;
   const payer = personMap.get(owedBy)?.displayName ?? owedBy;
   const receiver = isEven
     ? ""
@@ -58,7 +62,10 @@ export function NetResultCard({
             </div>
           ) : (
             <div className="space-y-0.5">
-              <p className="text-3xl font-bold text-foreground">{formatCurrency(amount)}</p>
+              <p className="text-3xl font-bold text-foreground">
+                {formatCurrency(amount)}
+                {isPayer && <CopyAmountButton cents={amount} formatted={formatCurrency(amount)} />}
+              </p>
               <p className="text-sm text-muted-foreground">
                 <span className="font-medium text-foreground">{payer}</span>{" "}
                 owes{" "}

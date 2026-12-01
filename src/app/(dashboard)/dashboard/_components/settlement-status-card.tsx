@@ -8,21 +8,25 @@ import {
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { usePersons } from "@/components/persons-context";
+import { CopyAmountButton } from "@/components/copy-amount-button";
 
 interface SettlementStatusCardProps {
   monthLabel: string;
   isClosed: boolean;
   netOwedBy: string;
   netAmount: number;
+  currentUserKey: string;
 }
 
 export function SettlementStatusCard({
   isClosed,
   netOwedBy,
   netAmount,
+  currentUserKey,
 }: SettlementStatusCardProps) {
   const { personMap } = usePersons();
   const isEven = netOwedBy === "even";
+  const isPayer = netOwedBy === currentUserKey;
   const payer = personMap.get(netOwedBy)?.displayName ?? netOwedBy;
   const receiver = isEven
     ? ""
@@ -42,6 +46,9 @@ export function SettlementStatusCard({
                 <span className="text-emerald-700 dark:text-emerald-400">
                   {" — "}
                   {payer} owed {receiver} {formatCurrency(netAmount)}
+                  {isPayer && (
+                    <CopyAmountButton cents={netAmount} formatted={formatCurrency(netAmount)} />
+                  )}
                 </span>
               )}
             </div>
@@ -59,6 +66,9 @@ export function SettlementStatusCard({
           <div className="space-y-1">
             <p className="text-2xl font-bold text-foreground">
               {formatCurrency(netAmount)}
+              {isPayer && (
+                <CopyAmountButton cents={netAmount} formatted={formatCurrency(netAmount)} />
+              )}
             </p>
             <p className="text-sm text-muted-foreground">
               <span className="font-medium text-foreground">{payer}</span> owes{" "}

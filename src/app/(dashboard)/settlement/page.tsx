@@ -122,6 +122,7 @@ export default async function SettlementPage({ searchParams }: PageProps) {
         year={year}
         isClosed={isClosed}
         runningBalance={runningBalance}
+        currentUserKey={session.user.paidByKey}
       />
 
       {/* Deferred expense breakdown */}
