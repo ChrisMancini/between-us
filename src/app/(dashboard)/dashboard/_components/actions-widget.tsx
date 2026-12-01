@@ -12,6 +12,7 @@ import { PersonBadge } from "@/components/person-badge";
 import type { SerializedAction } from "@/lib/models/action";
 import type { SerializedPerson } from "@/lib/models/person";
 import { invalidateActionCount } from "@/hooks/use-action-count";
+import { CopyAmountButton } from "@/components/copy-amount-button";
 import { toast } from "sonner";
 import { cn, formatMonthYear } from "@/lib/utils";
 import {
@@ -155,6 +156,7 @@ function PaymentActionItem({
                 You owe{" "}
                 <PersonBadge {...badgeProps(otherKey, personMap)} className="mx-0.5" />{" "}
                 <span className="font-semibold">{formatAmount(action.amount)}</span>
+                <CopyAmountButton cents={action.amount} formatted={formatAmount(action.amount)} />
               </>
             ) : (
               <>
