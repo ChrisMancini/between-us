@@ -65,3 +65,13 @@ This needs **zero NAS configuration** — the Docker deployment is unchanged —
 Auto-apply is configured in the existing template form dialog: a toggle (default off), a schedule-family picker with the relevant params and the weekend-adjust option, plus a plain-English summary and next-run preview ("Applies on the last business day of each month · Next: Aug 1") so a misconfigured schedule is caught before it fires. The template card shows the schedule summary, next occurrence, and last-applied time. Configuration is per template owner, with no admin gating (unlike tag management). Manual apply is untouched and remains available alongside auto. An admin "Run scheduler now" button triggers the idempotent catch-up on demand for testing. All controls are fully keyboard- and mouse-operable.
 
 Immediate-settlement items behave identically to manual apply: the mortgage (an immediate item) auto-creates its confirmation action for the other partner. That is the intended outcome — the same nudge that would otherwise be created by hand.
+
+
+### 6. Templates can be paused and items switched off without losing their configuration
+
+Auto-apply's own toggle is all-or-nothing and discards the saved schedule when turned off, which makes it a poor way to skip a bill for a few months. Two independent flags cover that, both defaulting to on (a missing field on a pre-existing document counts as on):
+
+- **Template `enabled`.** A paused template cannot be applied by hand and is skipped by the runner, but keeps its items and its schedule. Resuming re-anchors `autoApplyEnabledAt` to now, exactly like turning auto-apply on (decision 2a), so occurrences that fell inside the paused stretch are never backfilled into open months.
+- **Item `enabled`.** A disabled item stays in the template but is left out of both manual apply and auto-apply. The runner omits it silently rather than listing it as "skipped" (decision 3a), since switching it off was deliberate. Its occurrences are consumed normally, so re-enabling it later cannot backfill them either.
+
+At least one item must stay enabled: a template with nothing to apply is paused, not a template of switched-off items, and the invariant keeps the runner and the apply dialog from ever handling an empty batch. Both toggles go through `PATCH /api/recurring/[id]`, which sets only the one flag, so a toggle still works when some other part of the template (such as a deleted tag) would fail the full-template validation a `PUT` runs.

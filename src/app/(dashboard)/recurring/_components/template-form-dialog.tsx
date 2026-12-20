@@ -75,6 +75,7 @@ export function TemplateFormDialog({
             notes: item.notes,
             splitType: item.splitType,
             settlementType: item.settlementType,
+            enabled: item.enabled,
           })),
           autoApplyEnabled: template.autoApplyEnabled,
           schedule: template.schedule,
@@ -97,6 +98,7 @@ export function TemplateFormDialog({
           notes: "",
           splitType: "split" as const,
           settlementType: "deferred" as const,
+          enabled: true,
         },
       ],
       autoApplyEnabled: false,
@@ -155,6 +157,7 @@ export function TemplateFormDialog({
         notes: item.notes || undefined,
         splitType: item.splitType,
         settlementType: item.settlementType,
+        enabled: item.enabled ?? true,
       })),
       autoApplyEnabled: values.autoApplyEnabled,
       schedule: buildSchedulePayload(values),
@@ -249,6 +252,7 @@ export function TemplateFormDialog({
                     notes: "",
                     splitType: "split",
                     settlementType: "deferred",
+                    enabled: true,
                   })
                 }
               >

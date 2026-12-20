@@ -65,6 +65,9 @@ const itemSchema = z.object({
   notes: z.string().max(500).optional(),
   splitType: z.enum(["split", "full"]),
   settlementType: z.enum(["immediate", "deferred"]),
+  // Not edited here (the card toggles it), but carried through so saving the form
+  // doesn't silently re-enable items that were switched off.
+  enabled: z.boolean().optional(),
 });
 
 function isDayInRange(v: string): boolean {
@@ -311,6 +314,7 @@ export function getTemplateFormDefaults(
       notes?: string;
       splitType: "split" | "full";
       settlementType: "immediate" | "deferred";
+      enabled?: boolean;
     }>;
     autoApplyEnabled: boolean;
     schedule: RecurringSchedule | null;
@@ -337,6 +341,7 @@ export function getTemplateFormDefaults(
       notes: item.notes ?? "",
       splitType: item.splitType,
       settlementType: item.settlementType,
+      enabled: item.enabled ?? true,
     })),
     autoApplyEnabled,
     ...scheduleToFormDefaults(template.schedule),

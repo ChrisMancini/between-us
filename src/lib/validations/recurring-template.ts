@@ -8,6 +8,7 @@ const recurringTemplateItemSchema = z.object({
   notes: z.string().max(500).optional(),
   splitType: z.enum(["split", "full"]),
   settlementType: z.enum(["immediate", "deferred"]),
+  enabled: z.boolean().optional().default(true),
 });
 
 // Discriminated union over all five schedule families (ADR-0018, decision 2).
@@ -67,7 +68,17 @@ export const recurringTemplateApiSchema = z
   .refine((d) => !d.autoApplyEnabled || d.schedule != null, {
     message: "A schedule is required when auto-apply is enabled",
     path: ["schedule"],
+  })
+  .refine((d) => d.items.some((i) => i.enabled), {
+    message: "At least one item must stay enabled. Pause the template instead.",
+    path: ["items"],
   });
+
+/** Toggle a whole template, or one of its items when `itemIndex` is given. */
+export const recurringTemplateToggleSchema = z.object({
+  enabled: z.boolean(),
+  itemIndex: z.number().int().min(0).optional(),
+});
 
 export const applyTemplateSchema = z.object({
   date: z.string().min(1),

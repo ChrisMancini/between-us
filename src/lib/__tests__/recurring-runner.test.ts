@@ -451,3 +451,58 @@ describe("runScheduler", () => {
     expect(result.templatesProcessed).toBe(0);
   });
 });
+
+
+describe("runScheduler pause and per-item enable", () => {
+  it("only loads templates that aren't paused, including ones saved before the flag existed", async () => {
+    mockTemplates([]);
+
+    await runScheduler(utc(2026, 7, 15));
+
+    expect(RecurringTemplate.find).toHaveBeenCalledWith({
+      autoApplyEnabled: true,
+      enabled: { $ne: false },
+    });
+  });
+
+  it("leaves disabled items out silently and applies the rest", async () => {
+    mockTemplates([
+      makeAutoTemplate({
+        items: [
+          {
+            paidBy: "john",
+            tagIds: ["tag-1"],
+            amount: 10000,
+            where: "FPL",
+            splitType: "split",
+            settlementType: "deferred",
+          },
+          {
+            paidBy: "john",
+            tagIds: ["tag-1"],
+            amount: 1599,
+            where: "Netflix",
+            splitType: "split",
+            settlementType: "deferred",
+            enabled: false,
+          },
+        ],
+      }),
+    ]);
+
+    await runScheduler(utc(2026, 7, 15));
+
+    const call = asMock(applyTemplateCore).mock.calls[0][0];
+    expect(call.items.map((i: { where: string }) => i.where)).toEqual(["FPL"]);
+    expect(call.amounts).toEqual([10000]);
+    expect(call.skipped).toEqual([]);
+  });
+
+  it("treats items with no enabled field as enabled", async () => {
+    mockTemplates([makeAutoTemplate()]);
+
+    await runScheduler(utc(2026, 7, 15));
+
+    expect(asMock(applyTemplateCore).mock.calls[0][0].items).toHaveLength(1);
+  });
+});
