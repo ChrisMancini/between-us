@@ -7,6 +7,7 @@ import { withAuth } from "@/lib/auth-guard";
 import { validationError, invalidId } from "@/lib/api-utils";
 import { assertMonthsOpen } from "@/lib/settlement-guard";
 import { applyTemplateCore } from "@/lib/recurring-apply-core";
+import { isItemEnabled, isTemplateEnabled } from "@/lib/recurring-template-utils";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -38,7 +39,17 @@ export const POST = withAuth<RouteContext>(async (req, session, context) => {
     );
   }
 
-  if (overrides.length !== template.items.length) {
+  if (!isTemplateEnabled(template)) {
+    return NextResponse.json(
+      { error: "This template is paused. Resume it to apply." },
+      { status: 422 },
+    );
+  }
+
+  // Disabled items are skipped; amounts line up with the enabled items in order.
+  const activeItems: IRecurringTemplateItem[] = template.items.filter(isItemEnabled);
+
+  if (overrides.length !== activeItems.length) {
     return NextResponse.json(
       { error: "Items count does not match template" },
       { status: 400 },
@@ -50,7 +61,7 @@ export const POST = withAuth<RouteContext>(async (req, session, context) => {
 
   // Validate all tags still exist
   const allTagIds = [
-    ...new Set(template.items.flatMap((i: IRecurringTemplateItem) => i.tagIds.map((id) => id.toString()))),
+    ...new Set(activeItems.flatMap((i) => i.tagIds.map((id) => id.toString()))),
   ];
   const existingTags = await Tag.find({
     _id: { $in: allTagIds },
@@ -67,8 +78,8 @@ export const POST = withAuth<RouteContext>(async (req, session, context) => {
   const { count } = await applyTemplateCore({
     templateId: id,
     templateName: template.name,
-    items: template.items,
-    amounts: template.items.map((_: IRecurringTemplateItem, i: number) => overrides[i].amount),
+    items: activeItems,
+    amounts: overrides.map((o) => o.amount),
     pathById,
     date: new Date(date),
     actorKey: session.user.paidByKey,

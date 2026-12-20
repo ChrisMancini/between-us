@@ -67,6 +67,8 @@ export function ApplyTemplateDialog({
   const [loading, setLoading] = useState(false);
 
   const tagMap = new Map(tags.map((t) => [t._id, t.path]));
+  // Disabled items are skipped, so only enabled ones are listed and submitted.
+  const activeItems = template.items.filter((i) => i.enabled);
 
   const {
     register,
@@ -78,7 +80,7 @@ export function ApplyTemplateDialog({
     resolver: zodResolver(applyFormSchema),
     defaultValues: {
       date: today(),
-      items: template.items.map((i) => ({
+      items: activeItems.map((i) => ({
         amount: (i.amount / 100).toFixed(2),
       })),
     },
@@ -105,7 +107,7 @@ export function ApplyTemplateDialog({
     if (next) {
       reset({
         date: today(),
-        items: template.items.map((i) => ({
+        items: activeItems.map((i) => ({
           amount: (i.amount / 100).toFixed(2),
         })),
       });
@@ -205,7 +207,7 @@ export function ApplyTemplateDialog({
               </thead>
               <tbody className="divide-y divide-border">
                 {fields.map((field, index) => {
-                  const item = template.items[index];
+                  const item = activeItems[index];
                   return (
                     <tr key={field.id}>
                       <td className="px-3 py-2 font-medium">{item.where}</td>
@@ -245,7 +247,7 @@ export function ApplyTemplateDialog({
                     Default Total
                   </td>
                   <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                    {formatCurrency(template.items.reduce((s, i) => s + i.amount, 0))}
+                    {formatCurrency(activeItems.reduce((s, i) => s + i.amount, 0))}
                   </td>
                 </tr>
               </tfoot>
@@ -265,7 +267,7 @@ export function ApplyTemplateDialog({
             <Button type="submit" disabled={loading || dateIsSettled} aria-busy={loading}>
               {loading
                 ? "Creating…"
-                : `Create ${template.items.length} Expense${template.items.length === 1 ? "" : "s"}`}
+                : `Create ${activeItems.length} Expense${activeItems.length === 1 ? "" : "s"}`}
             </Button>
           </DialogFooter>
         </form>

@@ -20,6 +20,7 @@ import {
   type SkippedItemSummary,
 } from "@/lib/recurring-apply-core";
 import { collapseToMostSpecific } from "@/lib/tag-hierarchy";
+import { isItemEnabled } from "@/lib/recurring-template-utils";
 import {
   DUPLICATE_SKIP_WINDOW_DAYS,
   isDuplicateOfExisting,
@@ -177,9 +178,12 @@ async function applyClaimedOccurrence(
   ownerKey: string,
   now: Date
 ): Promise<number> {
+  // Disabled items are left out silently — switching one off is deliberate, so it
+  // isn't reported as a skip in the activity entry.
+  const activeItems = template.items.filter(isItemEnabled);
   const tagIds = [
     ...new Set(
-      template.items.flatMap((i) => i.tagIds.map((id) => id.toString()))
+      activeItems.flatMap((i) => i.tagIds.map((id) => id.toString()))
     ),
   ];
   const tags = await Tag.find({ _id: { $in: tagIds } }).lean();
@@ -189,7 +193,7 @@ async function applyClaimedOccurrence(
   const applied: IRecurringTemplateItem[] = [];
   const amounts: number[] = [];
   const skipped: SkippedItemSummary[] = [];
-  for (const item of template.items) {
+  for (const item of activeItems) {
     const itemTagIds = item.tagIds.map((id) => id.toString());
 
     // A deleted tag can't be created — skip this item, flag it, and keep going so
@@ -376,8 +380,10 @@ export async function runScheduler(now: Date): Promise<SchedulerResult> {
     alertsRaised: 0,
   };
 
+  // `$ne: false` (not `: true`) so templates saved before the flag existed still run.
   const templates = (await RecurringTemplate.find({
     autoApplyEnabled: true,
+    enabled: { $ne: false },
   }).lean()) as unknown as RunnerTemplate[];
 
   if (templates.length === 0) return result;

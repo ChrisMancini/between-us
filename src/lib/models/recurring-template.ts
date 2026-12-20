@@ -8,6 +8,8 @@ export interface IRecurringTemplateItem {
   notes?: string;
   splitType: "split" | "full";
   settlementType: "immediate" | "deferred";
+  /** Disabled items stay in the template but are skipped by manual and auto apply. Absent ⇒ enabled. */
+  enabled?: boolean;
 }
 
 /**
@@ -80,6 +82,8 @@ interface IRecurringTemplate extends Document {
   name: string;
   createdBy: mongoose.Types.ObjectId;
   items: IRecurringTemplateItem[];
+  /** A paused template can't be applied and is skipped by auto-apply. Absent ⇒ enabled. */
+  enabled?: boolean;
   autoApplyEnabled: boolean;
   autoApplyEnabledAt: Date | null;
   schedule: RecurringSchedule | null;
@@ -97,11 +101,13 @@ export interface SerializedRecurringTemplateItem {
   notes?: string;
   splitType: "split" | "full";
   settlementType: "immediate" | "deferred";
+  enabled: boolean;
 }
 
 export interface SerializedRecurringTemplate {
   _id: string;
   name: string;
+  enabled: boolean;
   items: SerializedRecurringTemplateItem[];
   autoApplyEnabled: boolean;
   autoApplyEnabledAt: string | null;
@@ -132,6 +138,7 @@ const RecurringTemplateItemSchema = new Schema<IRecurringTemplateItem>(
       enum: ["immediate", "deferred"],
       required: true,
     },
+    enabled: { type: Boolean, default: true },
   },
   { _id: false }
 );
@@ -152,6 +159,7 @@ const RecurringTemplateSchema = new Schema<IRecurringTemplate>(
         message: "At least one item is required",
       },
     },
+    enabled: { type: Boolean, default: true },
     autoApplyEnabled: { type: Boolean, default: false },
     autoApplyEnabledAt: { type: Date, default: null },
     schedule: {

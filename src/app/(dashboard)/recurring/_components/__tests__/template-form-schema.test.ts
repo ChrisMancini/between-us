@@ -206,3 +206,32 @@ describe("formSchema validation", () => {
     expect(good.success).toBe(true);
   });
 });
+
+
+describe("getTemplateFormDefaults item enabled flag", () => {
+  const base = {
+    name: "Bills",
+    autoApplyEnabled: false,
+    schedule: null,
+  };
+  const item = {
+    paidBy: "john",
+    tagIds: ["t1"],
+    amount: 1000,
+    where: "FPL",
+    splitType: "split" as const,
+    settlementType: "deferred" as const,
+  };
+
+  it("carries a disabled item through so saving the form doesn't re-enable it", () => {
+    const defaults = getTemplateFormDefaults({
+      ...base,
+      items: [item, { ...item, where: "Netflix", enabled: false }],
+    });
+    expect(defaults.items.map((i) => i.enabled)).toEqual([true, false]);
+  });
+
+  it("defaults items without the flag to enabled", () => {
+    expect(getTemplateFormDefaults({ ...base, items: [item] }).items[0].enabled).toBe(true);
+  });
+});

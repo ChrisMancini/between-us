@@ -20,7 +20,17 @@ function serializeTemplateItem(
     notes: item.notes,
     splitType: item.splitType,
     settlementType: item.settlementType,
+    enabled: isItemEnabled(item),
   };
+}
+
+/** Documents saved before the flag existed have no `enabled` field; they count as enabled. */
+export function isItemEnabled(item: { enabled?: boolean }): boolean {
+  return item.enabled !== false;
+}
+
+export function isTemplateEnabled(template: { enabled?: boolean }): boolean {
+  return template.enabled !== false;
 }
 
 export async function validateTemplateTagIds(
@@ -69,6 +79,7 @@ export function serializeTemplate(
     _id: unknown;
     name: string;
     items: IRecurringTemplateItem[];
+    enabled?: boolean;
     autoApplyEnabled?: boolean;
     autoApplyEnabledAt?: Date | null;
     schedule?: RecurringSchedule | null;
@@ -81,6 +92,7 @@ export function serializeTemplate(
   return {
     _id: String(t._id),
     name: t.name,
+    enabled: isTemplateEnabled(t),
     items: t.items.map(serializeTemplateItem),
     autoApplyEnabled: t.autoApplyEnabled ?? false,
     autoApplyEnabledAt: t.autoApplyEnabledAt

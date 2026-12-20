@@ -165,4 +165,61 @@ describe("POST /api/recurring/[id]/apply", () => {
       expect.objectContaining({ count: 1, templateId: VALID_ID })
     );
   });
+
+  it("returns 422 when the template is paused", async () => {
+    mockAuth.mockResolvedValue(makeSession());
+    mockSafeParse.mockReturnValue(makeParsedSuccess(validData));
+    asMock(RecurringTemplate.findOne).mockReturnValue({
+      lean: jest.fn().mockResolvedValue({ enabled: false, items: templateItems }),
+    });
+    const res = await POST(makeJsonRequest("/api/recurring/apply", {}), makeIdContext());
+    await expectError(res, 422, "paused");
+    expect(Expense.insertMany).not.toHaveBeenCalled();
+  });
+
+  it("applies only enabled items, matching amounts to them in order", async () => {
+    const items = [
+      { ...templateItems[0], where: "FPL", enabled: true },
+      { ...templateItems[0], where: "Netflix", enabled: false },
+      { ...templateItems[0], where: "Water", enabled: true },
+    ];
+    mockAuth.mockResolvedValue(makeSession());
+    mockSafeParse.mockReturnValue(
+      makeParsedSuccess({ date: "2026-04-15", items: [{ amount: 11000 }, { amount: 2200 }] })
+    );
+    asMock(RecurringTemplate.findOne).mockReturnValue({
+      lean: jest.fn().mockResolvedValue({ items }),
+    });
+    mockAssertMonthsOpen.mockResolvedValue(null);
+    asMock(Tag.find).mockReturnValue({
+      lean: jest.fn().mockResolvedValue([{ _id: VALID_ID_2 }]),
+    });
+    asMock(Expense.insertMany).mockResolvedValue([{ _id: VALID_ID }, { _id: VALID_ID_2 }]);
+    asMock(RecurringTemplate.updateOne).mockResolvedValue({});
+
+    const res = await POST(makeJsonRequest("/api/recurring/apply", {}), makeIdContext());
+    await expectStatus(res, 201);
+
+    const created = asMock(Expense.insertMany).mock.calls[0][0];
+    expect(created.map((e: { where: string; amount: number }) => [e.where, e.amount])).toEqual([
+      ["FPL", 11000],
+      ["Water", 2200],
+    ]);
+  });
+
+  it("returns 400 when amounts are sent for disabled items too", async () => {
+    const items = [
+      { ...templateItems[0], enabled: true },
+      { ...templateItems[0], where: "Netflix", enabled: false },
+    ];
+    mockAuth.mockResolvedValue(makeSession());
+    mockSafeParse.mockReturnValue(
+      makeParsedSuccess({ date: "2026-04-15", items: [{ amount: 1 }, { amount: 2 }] })
+    );
+    asMock(RecurringTemplate.findOne).mockReturnValue({
+      lean: jest.fn().mockResolvedValue({ items }),
+    });
+    const res = await POST(makeJsonRequest("/api/recurring/apply", {}), makeIdContext());
+    await expectError(res, 400, "Items count does not match");
+  });
 });
